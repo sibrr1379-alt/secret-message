@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#050407">
+<title>Для тебя ❤️</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#050407;color:#fff}
+body{min-height:100vh;display:grid;place-items:center;padding:24px 14px;font-family:Arial,Helvetica,sans-serif;overflow-x:hidden}
+main{width:min(100%,760px);text-align:center}
+.intro{transition:opacity .7s ease,transform .7s ease}
+.kicker{font-size:11px;letter-spacing:4px;color:#b85a75;margin-bottom:18px}
+h1{font-size:clamp(28px,6vw,48px);font-weight:500;letter-spacing:1px;margin:0 0 12px}
+p{color:#bdb2ba;font-size:15px;line-height:1.6;margin:0 auto 24px;max-width:440px}
+button{border:1px solid #a93c5d;background:#160910;color:#ffdce6;border-radius:4px;padding:15px 25px;font-size:12px;letter-spacing:2px;cursor:pointer;transition:background .2s,transform .2s}
+button:hover{background:#35101f;transform:translateY(-2px)}
+button:focus-visible{outline:2px solid #ff9db7;outline-offset:4px}
+#scene{display:none;opacity:0;transition:opacity 1.2s ease}
+#scene.show{display:block;opacity:1}
+#heart{display:block;width:min(100%,650px);height:auto;margin:0 auto;overflow:visible}
+.word{font-family:Georgia,'Times New Roman',serif;font-weight:600;fill:#ff86a5;opacity:0;filter:drop-shadow(0 0 2px #8f183b)}
+.word.visible{animation:appear .75s ease forwards}
+@keyframes appear{0%{opacity:0;transform:scale(.75)}65%{opacity:1}100%{opacity:1;transform:scale(1)}}
+.message{font-family:Georgia,serif;font-size:clamp(22px,4vw,30px);color:#f5a0b7;margin:12px 0 10px;opacity:0;transition:opacity 1.5s ease}
+.message.show{opacity:1}
+.sub{font-size:13px;color:#93838d;letter-spacing:.5px;opacity:0;transition:opacity 1.5s ease}
+.sub.show{opacity:1}
+@media(prefers-reduced-motion:reduce){.word.visible{animation:none;opacity:1}*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <section class="intro" id="intro">
+    <div class="kicker">[ ЛИЧНОЕ СООБЩЕНИЕ ]</div>
+    <h1>Для тебя ❤️</h1>
+    <p>У меня есть кое-что важное.<br>Нажми, чтобы открыть.</p>
+    <button id="open" type="button">ОТКРЫТЬ СООБЩЕНИЕ ♥</button>
+  </section>
+  <section id="scene" aria-live="polite">
+    <svg id="heart" viewBox="0 0 600 540" role="img" aria-label="Сердце, постепенно появляющееся из признаний в любви на разных языках"></svg>
+    <div class="message" id="message">Я тебя очень люблю ❤️</div>
+    <div class="sub" id="sub">You make my days brighter · Je t’aime · Te amo · 사랑해</div>
+  </section>
+</main>
+<script>
+(() => {
+  const svgNS='http://www.w3.org/2000/svg';
+  const svg=document.getElementById('heart');
+  const phrases=[
+    'Я тебя люблю','I love you','Te amo','Je t’aime','Ti amo',
+    'Ich liebe dich','사랑해','愛してる','Te quiero','Eu te amo',
+    'Seni seviyorum','Kocham cię','Σ’ αγαπώ','أحبك','אני אוהב אותך',
+    'Miluji tě','Ik hou van jou','Jeg elsker deg','Обичам те'
+  ];
+  // Heart boundary in normalized coordinates.
+  function insideHeart(x,y){
+    const a=x*x+y*y-1;
+    return a*a*a-x*x*y*y*y<=0;
+  }
+  function halfWidth(y){
+    let lo=0, hi=1.65;
+    for(let i=0;i<32;i++){
+      const mid=(lo+hi)/2;
+      if(insideHeart(mid,y)) lo=mid; else hi=mid;
+    }
+    return lo;
+  }
+  // Measure each phrase and place it with a real gap: no text collision.
+  const canvas=document.createElement('canvas');
+  const ctx=canvas.getContext('2d');
+  const fontSize=13.2;
+  ctx.font=`600 ${fontSize}px Georgia, "Times New Roman", serif`;
+  const gap=9, lineHeight=23;
+  const rows=[];
+  let phraseIndex=0;
+  for(let y=-1.24, row=0;y<=1.24;y+=lineHeight/180,row++){
+    const half=halfWidth(y);
+    if(half<.16) continue;
+    const left=300-half*180+10;
+    const right=300+half*180-10;
+    const available=right-left;
+    const words=[];
+    let used=0;
+    while(true){
+      const phrase=phrases[phraseIndex++%phrases.length];
+      const width=ctx.measureText(phrase).width;
+      if(used+width>available) break;
+      words.push({phrase,width});
+      used+=width+gap;
+      if(words.length>40) break;
+    }
+    if(words.length) rows.push({y:270-y*180,words,total:used-gap,left,right});
+  }
+  rows.forEach((row,ri)=>{
+    let x=300-row.total/2;
+    row.words.forEach((word,wi)=>{
+      const t=document.createElementNS(svgNS,'text');
+      t.setAttribute('x',x.toFixed(2));
+      t.setAttribute('y',row.y.toFixed(2));
+      t.setAttribute('text-anchor','start');
+      t.setAttribute('font-size',fontSize);
+      t.setAttribute('class','word');
+      t.textContent=word.phrase;
+      svg.appendChild(t);
+      x+=word.width+gap;
+    });
+  });
+  document.getElementById('open').addEventListener('click',()=>{
+    document.getElementById('intro').style.display='none';
+    const scene=document.getElementById('scene');
+    scene.style.display='block';
+    requestAnimationFrame(()=>scene.classList.add('show'));
+    const words=[...svg.querySelectorAll('.word')];
+    words.forEach((word,i)=>setTimeout(()=>word.classList.add('visible'),i*28));
+    const total=words.length*28+700;
+    setTimeout(()=>document.getElementById('message').classList.add('show'),total);
+    setTimeout(()=>document.getElementById('sub').classList.add('show'),total+700);
+  });
+})();
+</script>
+</body>
+</html>
